@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getLegalActions } from "../features/game-engine/engine";
 import type { GameState } from "../features/game-engine/types";
 
@@ -16,6 +16,20 @@ type CoachPanelProps = {
 };
 
 const COACH_SERVER_URL = import.meta.env.VITE_COACH_SERVER_URL ?? "http://127.0.0.1:8787";
+const COACH_PRESET_PROMPTS = [
+    {
+        label: "GTO",
+        prompt: "Give me the most theory-aligned play and sizing.",
+    },
+    {
+        label: "Exploit",
+        prompt: "Give me the best exploitative adjustment versus a population leak.",
+    },
+    {
+        label: "Sizing",
+        prompt: "Focus on bet sizing only and keep the answer concise.",
+    },
+];
 
 function getDefaultPrompt(): string {
     return "What is the best play here?";
@@ -53,17 +67,6 @@ function SendIcon() {
     return (
         <svg aria-hidden="true" viewBox="0 0 20 20" className="coach-panel__button-icon">
             <path d="M3.5 10l12.5-6-4.2 6 4.2 6-12.5-6z" fill="currentColor" />
-        </svg>
-    );
-}
-
-function ResetIcon() {
-    return (
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="coach-panel__button-icon">
-            <path
-                d="M10 4a6 6 0 1 1-4.24 10.24l1.1-1.1A4.5 4.5 0 1 0 10 5.5V8L6.5 4.5 10 1v3z"
-                fill="currentColor"
-            />
         </svg>
     );
 }
@@ -182,16 +185,35 @@ export function CoachPanel({ gameState }: CoachPanelProps) {
     const [messages, setMessages] = useState<CoachMessage[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const messagesRef = useRef<HTMLDivElement | null>(null);
+    const pendingScrollMessageIdRef = useRef<string | null>(null);
 
-    async function handleAskCoach() {
-        const trimmedPrompt = prompt.trim();
+    useLayoutEffect(() => {
+        const messageId = pendingScrollMessageIdRef.current;
+
+        if (!messageId) {
+            return;
+        }
+
+        const messageElement = messagesRef.current?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
+
+        if (messageElement && messagesRef.current) {
+            messagesRef.current.scrollTop = messageElement.offsetTop;
+            pendingScrollMessageIdRef.current = null;
+        }
+    }, [messages]);
+
+    async function handleAskCoach(nextPrompt?: string) {
+        const trimmedPrompt = (nextPrompt ?? prompt).trim();
 
         if (!trimmedPrompt || isSending) {
             return;
         }
 
         const userMessage = buildMessage("user", trimmedPrompt);
+        pendingScrollMessageIdRef.current = userMessage.id;
         setMessages((previous) => [...previous, userMessage]);
+        setPrompt("");
         setIsSending(true);
         setError(null);
 
@@ -239,10 +261,17 @@ export function CoachPanel({ gameState }: CoachPanelProps) {
         }
     }
 
-    function handleResetCoach() {
-        setSessionId(null);
-        setMessages([]);
-        setError(null);
+    function handlePresetPrompt(nextPrompt: string) {
+        void handleAskCoach(nextPrompt);
+    }
+
+    function handlePromptKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+        if (event.key !== "Enter" || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) {
+            return;
+        }
+
+        event.preventDefault();
+        void handleAskCoach();
     }
 
     return (
@@ -252,12 +281,13 @@ export function CoachPanel({ gameState }: CoachPanelProps) {
                 <span>{sessionId ? `Thread ${sessionId.slice(0, 12)}` : "New session"}</span>
             </div> */}
 
-            <div className="coach-panel__messages" aria-live="polite">
+            <div className="coach-panel__messages" aria-live="polite" ref={messagesRef}>
                 {messages.length > 0 ? (
                     messages.map((message) => (
                         <article
                             key={message.id}
                             className={`coach-panel__message coach-panel__message--${message.role}`}
+                            data-message-id={message.id}
                         >
                             <div className="coach-panel__message-header">
                                 <strong>{message.role === "user" ? "You" : "Coach"}</strong>
@@ -277,38 +307,44 @@ export function CoachPanel({ gameState }: CoachPanelProps) {
                         </article>
                     ))
                 ) : ""}
+                <div className="coach-panel__messages-spacer" aria-hidden="true" />
             </div>
 
             <div className="coach-panel__composer">
-                <label className="coach-panel__prompt">
-                    <span>Prompt</span>
-                    <textarea
-                        value={prompt}
-                        rows={4}
-                        onChange={(event) => setPrompt(event.target.value)}
-                        placeholder="Ask for a line, range note, or exploitative adjustment"
-                    />
-                </label>
+                <div className="coach-panel__presets" aria-label="Preset prompts">
+                    {COACH_PRESET_PROMPTS.map((preset) => (
+                        <button
+                            key={preset.label}
+                            type="button"
+                            className="coach-panel__preset-button"
+                            onClick={() => handlePresetPrompt(preset.prompt)}
+                        >
+                            {preset.label}
+                        </button>
+                    ))}
+                </div>
 
-                <div className="coach-panel__actions">
-                    <button
-                        className="coach-panel__icon-button coach-panel__icon-button--ghost"
-                        type="button"
-                        onClick={handleResetCoach}
-                        aria-label="Reset coach"
-                        title="Reset coach"
-                    >
-                        <ResetIcon />
-                    </button>
+                <div className="coach-panel__prompt-row">
+                    <label className="coach-panel__prompt">
+                        <textarea
+                            value={prompt}
+                            rows={3}
+                            onChange={(event) => setPrompt(event.target.value)}
+                            onKeyDown={handlePromptKeyDown}
+                            aria-label="Prompt"
+                            placeholder="Ask for a line, range note, or exploitative adjustment"
+                        />
+                    </label>
+
                     <button
                         className="coach-panel__icon-button coach-panel__icon-button--primary"
                         type="button"
-                        onClick={handleAskCoach}
+                        onClick={() => void handleAskCoach()}
                         disabled={isSending}
                         aria-label={isSending ? "Asking coach" : "Ask coach"}
                         title={isSending ? "Asking coach" : "Ask coach"}
-                    >
-                        {isSending ? <span className="coach-panel__spinner" aria-hidden="true" /> : <SendIcon />}
+                        >
+                            {isSending ? <span className="coach-panel__spinner" aria-hidden="true" /> : <SendIcon />}
                     </button>
                 </div>
 

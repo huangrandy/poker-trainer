@@ -1071,7 +1071,7 @@ describe("App", () => {
     expect(messagesContainer.scrollTop).toBe(240);
   });
 
-  it("submits preset prompts with Enter", async () => {
+  it("submits preset prompts on click", async () => {
     const realStartHand = engine.startHand;
     vi.spyOn(engine, "startHand").mockImplementation(() => createPlayablePreflopState(realStartHand));
     Object.defineProperty(HTMLElement.prototype, "offsetTop", {
@@ -1102,11 +1102,8 @@ describe("App", () => {
     const messagesContainer = container.querySelector(".coach-panel__messages") as HTMLElement;
     expect(messagesContainer).not.toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "GTO" }));
-    expect(screen.getByLabelText("Prompt")).toHaveValue("Give me the most theory-aligned play and sizing.");
-
     await act(async () => {
-      fireEvent.keyDown(screen.getByLabelText("Prompt"), { key: "Enter", code: "Enter" });
+      fireEvent.click(screen.getByRole("button", { name: "GTO" }));
     });
 
     await waitFor(() => {
