@@ -43,6 +43,18 @@ function createDefaultBotPlayer(seatIndex: SeatIndex, startingStack: number): Pl
     };
 }
 
+function isTextEntryElement(element: Element | null): boolean {
+    if (!element) {
+        return false;
+    }
+
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+        return true;
+    }
+
+    return element instanceof HTMLElement && element.isContentEditable;
+}
+
 type PendingSeatChange = "add" | "remove";
 
 function applyPendingSeatChanges(
@@ -951,7 +963,11 @@ function AggressiveActionSlot({
                     </div>
 
                     <div className="raise-tray__actions">
-                        <button className="raise-tray__primary-button" type="button" onClick={() => onConfirm(activeDraft)}>
+                        <button
+                            className="raise-tray__primary-button"
+                            type="button"
+                            onClick={() => onConfirm(activeDraft)}
+                        >
                             {action.type === "bet" ? "BET" : "RAISE"}
                         </button>
                     </div>
@@ -1574,6 +1590,109 @@ export default function App() {
         setPendingSeatChanges({});
     }
 
+    useEffect(() => {
+        function handleKeyDown(event: KeyboardEvent) {
+            if (isTextEntryElement(document.activeElement)) {
+                return;
+            }
+
+            const normalizedKey = event.key.toLowerCase();
+            const hasModifier = event.metaKey || event.ctrlKey || event.altKey;
+
+            if (normalizedKey === " " || normalizedKey === "enter" || event.code === "Space") {
+                if (!canStartNextHand || hasModifier) {
+                    return;
+                }
+
+                event.preventDefault();
+                handleNewHand();
+                return;
+            }
+
+            if (normalizedKey === "arrowright" && canStartNextHand) {
+                if (hasModifier) {
+                    return;
+                }
+
+                event.preventDefault();
+                handleNewHand();
+                return;
+            }
+
+            if (hasModifier || tableLocked || !currentActor) {
+                return;
+            }
+
+            if (normalizedKey === "f" && foldAction) {
+                event.preventDefault();
+                handleAction({
+                    type: foldAction.type,
+                    playerId: currentActor.id,
+                });
+                return;
+            }
+
+            if (normalizedKey === "c" && responseAction) {
+                event.preventDefault();
+                handleAction({
+                    type: responseAction.type,
+                    playerId: currentActor.id,
+                    amount: responseAction.callAmount,
+                });
+                return;
+            }
+
+            if (normalizedKey === "arrowdown" && responseAction) {
+                event.preventDefault();
+                handleAction({
+                    type: responseAction.type,
+                    playerId: currentActor.id,
+                    amount: responseAction.callAmount,
+                });
+                return;
+            }
+
+            if (
+                (normalizedKey === "arrowleft" || normalizedKey === "arrowright") &&
+                aggressiveAction &&
+                isBetOrRaiseAction(aggressiveAction)
+            ) {
+                event.preventDefault();
+                const step = gameState.config.blinds.bigBlind;
+                const min = aggressiveAction.minAmount ?? 0;
+                const max = aggressiveAction.maxAmount ?? aggressiveAction.minAmount ?? 0;
+                const currentAmount =
+                    aggressiveDraft?.action.type === aggressiveAction.type
+                        ? aggressiveDraft.amount
+                        : aggressiveAction.minAmount ?? 0;
+                const nextAmount =
+                    normalizedKey === "arrowleft"
+                        ? clampAmount(currentAmount - step, min, max)
+                        : clampAmount(currentAmount + step, min, max);
+
+                setAggressiveDraft({
+                    action: aggressiveAction,
+                    amount: nextAmount,
+                });
+                return;
+            }
+
+            if ((normalizedKey === "b" || normalizedKey === "arrowup") && aggressiveAction && isBetOrRaiseAction(aggressiveAction)) {
+                event.preventDefault();
+                handleConfirmAggressiveAction({
+                    action: aggressiveAction,
+                    amount: aggressiveDraft?.action.type === aggressiveAction.type ? aggressiveDraft.amount : aggressiveAction.minAmount ?? 0,
+                });
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [aggressiveAction, aggressiveDraft, canStartNextHand, currentActor, foldAction, gameState.config.blinds.bigBlind, handleNewHand, pendingSeatChanges, responseAction, tableLocked]);
+
     function handleRebuyAndStartNewHand() {
         if (!canRebuyHero || !heroPlayer) {
             return;
@@ -1690,11 +1809,19 @@ export default function App() {
                                 <p className="table-actions__empty">{emptyActionMessage}</p>
                             )}
                             {canStartNextHand ? (
-                                <button className="primary-button" type="button" onClick={handleNewHand}>
+                                <button
+                                    className="primary-button"
+                                    type="button"
+                                    onClick={handleNewHand}
+                                >
                                     Start new hand
                                 </button>
                             ) : canRebuyHero ? (
-                                <button className="primary-button" type="button" onClick={handleRebuyAndStartNewHand}>
+                                <button
+                                    className="primary-button"
+                                    type="button"
+                                    onClick={handleRebuyAndStartNewHand}
+                                >
                                     Rebuy and start new hand
                                 </button>
                             ) : null}

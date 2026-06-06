@@ -90,6 +90,38 @@ function createQueuedSeatChangeState(startHandImpl: typeof engine.startHand): Ga
   };
 }
 
+function createHandCompleteReadyState(): GameState {
+  const state = createActionChipState();
+
+  return {
+    ...state,
+    street: "hand_complete",
+    lastHandResult: {
+      kind: "fold",
+      potAwarded: 20,
+      winnerIds: ["hero"],
+      playerResults: [
+        {
+          playerId: "hero",
+          seatIndex: 0,
+          name: "Hero",
+          isWinner: true,
+          handLabel: "Pair",
+          cardsUsed: [makeCard("A", "clubs"), makeCard("K", "diamonds")],
+        },
+        {
+          playerId: "bot-1",
+          seatIndex: 1,
+          name: "Bot 1",
+          isWinner: false,
+          handLabel: "High Card",
+          cardsUsed: [makeCard("Q", "clubs"), makeCard("J", "diamonds")],
+        },
+      ],
+    },
+  };
+}
+
 function makeCard(rank: Card["rank"], suit: Card["suit"]): Card {
   return { rank, suit };
 }
@@ -896,6 +928,117 @@ describe("App", () => {
 
     await waitFor(() => {
       expect(container.querySelector('[data-player-id="bot-2"]')).toBeNull();
+    });
+  });
+
+  it("starts the next hand on Space, Enter, and ArrowRight when hand complete, unless text is focused", async () => {
+    async function expectKeyStartsNextHand(keyEvent: Parameters<typeof fireEvent.keyDown>[1]) {
+      window.localStorage.clear();
+      const startHandSpy = vi.spyOn(engine, "startHand").mockImplementation(() => createHandCompleteReadyState());
+      const view = render(<App />);
+
+      expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("2");
+      expect(screen.getByRole("button", { name: "Start new hand" })).toBeInTheDocument();
+
+      fireEvent.keyDown(window, keyEvent);
+
+      await waitFor(() => {
+        expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("3");
+      });
+
+      view.unmount();
+      startHandSpy.mockRestore();
+    }
+
+    await expectKeyStartsNextHand({ key: " ", code: "Space", keyCode: 32, charCode: 32 });
+    await expectKeyStartsNextHand({ key: "Enter" });
+    await expectKeyStartsNextHand({ key: "ArrowRight" });
+
+    window.localStorage.clear();
+    vi.spyOn(engine, "startHand").mockImplementation(() => createHandCompleteReadyState());
+    const { container } = render(<App />);
+
+    const prompt = screen.getByLabelText("Prompt");
+    (prompt as HTMLElement).focus();
+
+    fireEvent.keyDown(window, { key: " ", code: "Space", keyCode: 32, charCode: 32 });
+
+    expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("2");
+    expect(container.querySelector('[data-player-id="hero"]')).not.toBeNull();
+  });
+
+  it("fires fold, call, and bet shortcuts from the keyboard", () => {
+    const realStartHand = engine.startHand;
+    const applyActionSpy = vi.spyOn(engine, "applyAction").mockImplementation((state) => state);
+    vi.spyOn(engine, "startHand").mockImplementation(() => createPlayablePreflopState(realStartHand));
+    vi.useFakeTimers();
+
+    render(<App />);
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(applyActionSpy.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        type: "fold",
+        playerId: "hero",
+      })
+    );
+
+    applyActionSpy.mockClear();
+    fireEvent.keyDown(window, { key: "c" });
+    expect(applyActionSpy.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        type: "call",
+        playerId: "hero",
+      })
+    );
+
+    applyActionSpy.mockClear();
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(applyActionSpy.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        type: "call",
+        playerId: "hero",
+      })
+    );
+
+    applyActionSpy.mockClear();
+    fireEvent.keyDown(window, { key: "b" });
+    expect(applyActionSpy.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        type: "raise",
+        playerId: "hero",
+      })
+    );
+
+    applyActionSpy.mockClear();
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(applyActionSpy.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        type: "raise",
+        playerId: "hero",
+      })
+    );
+  });
+
+  it("adjusts raise size with the arrow keys", async () => {
+    vi.spyOn(engine, "startHand").mockImplementation(() => createRaiseActionState());
+
+    render(<App />);
+
+    const raiseAmount = screen.getByLabelText("Raise amount");
+    expect(raiseAmount).toHaveValue(100);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await waitFor(() => {
+      expect(raiseAmount).toHaveValue(110);
+    });
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await waitFor(() => {
+      expect(raiseAmount).toHaveValue(100);
     });
   });
 
