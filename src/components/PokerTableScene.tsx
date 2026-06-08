@@ -26,6 +26,7 @@ type PokerTableSceneProps = {
     onRemoveSeat: (seatIndex: number) => void;
     pendingSeatChanges: Partial<Record<number, "add" | "remove">>;
     showVillainHoleCards: boolean;
+    showFoldedHoleCards: boolean;
     showHandRevealResult: boolean;
     visibleActionByPlayerId: Map<string, string>;
     seatRoleBadgesByPlayerId: Map<string, Array<{
@@ -250,6 +251,7 @@ export function PokerTableScene({
     onRemoveSeat,
     pendingSeatChanges,
     showVillainHoleCards,
+    showFoldedHoleCards,
     showHandRevealResult,
     visibleActionByPlayerId,
     seatRoleBadgesByPlayerId,
@@ -428,10 +430,13 @@ export function PokerTableScene({
                     const pendingSeatChange = seatIndex !== null ? pendingSeatChanges[seatIndex] ?? null : null;
                     const revealResult = player ? handResultByPlayerId.get(player.id) ?? null : null;
                     const showRevealResult = Boolean(showVillainHoleCards && revealResult && showHandRevealResult);
-                    const showCardsFaceUp = player?.isHero || showVillainHoleCards;
+                    const showCardsFaceUp =
+                        player?.isHero ||
+                        (player?.status === "folded" ? showFoldedHoleCards : showVillainHoleCards);
                     const shouldDimFoldedCards = Boolean(
                         player && player.status === "folded" && handResultKind !== "showdown"
                     );
+                    const shouldDimFoldedBanner = shouldDimFoldedCards;
                     const localRects = seatLocalRects[seat.layout.kind];
                     const bannerRect = mirrorRect(
                         localRects.banner,
@@ -597,7 +602,7 @@ export function PokerTableScene({
                                     borderColor: player ? styles.seat.border : EMPTY_SEAT_BANNER_BORDER,
                                     opacity: player ? 1 : 0.55,
                                     filter: player
-                                        ? shouldDimBanner
+                                        ? shouldDimBanner || shouldDimFoldedBanner
                                             ? "grayscale(0.52) brightness(0.45) saturate(0.8) contrast(0.95)"
                                             : "none"
                                         : "grayscale(0.35) brightness(0.82)",
