@@ -11,7 +11,6 @@ type DebugPanelProps = {
     onToggleBotAutoplay: () => void;
     onStepBot: () => void;
     onRebuyPlayer: (playerId: string) => void;
-    onResetGame: () => void;
     onPlayerPersonaChange: (playerId: string, botPersonaId: BotPersonaId) => void;
     onPlayerHoleCardsChange: (playerId: string, holeCards: Card[]) => void;
 };
@@ -63,7 +62,6 @@ export function DebugPanel({
     onToggleBotAutoplay,
     onStepBot,
     onRebuyPlayer,
-    onResetGame,
     onPlayerPersonaChange,
     onPlayerHoleCardsChange,
 }: DebugPanelProps) {
@@ -142,9 +140,6 @@ export function DebugPanel({
                 </label>
                 <button className="primary-button" type="button" onClick={onStepBot} disabled={!canStepBot}>
                     Step bot once
-                </button>
-                <button className="debug-panel__reset-button" type="button" onClick={onResetGame}>
-                    Reset game
                 </button>
             </div>
 

@@ -664,6 +664,30 @@ describe("App", () => {
     });
   }, 10000);
 
+  it("resets the game from the table header", async () => {
+    window.localStorage.setItem(
+      GAME_STATE_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        gameState: createShowdownRevealState(),
+      })
+    );
+
+    const { container } = render(<App />);
+
+    expect(screen.getByRole("button", { name: "Reset game" })).toBeInTheDocument();
+    expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset game" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("1");
+    });
+
+    expect(screen.queryByText("Street", { exact: true })).toBeNull();
+    expect(container.querySelector(".debug-panel__reset-button")).toBeNull();
+  });
+
   it("shows the rebuy flow when the hero is busted", async () => {
     const realStartHand = engine.startHand;
     vi.spyOn(engine, "startHand").mockImplementation(() => createBustedHeroState(realStartHand));
@@ -684,9 +708,7 @@ describe("App", () => {
       expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("2");
     });
 
-    expect(screen.getByText("Street", { exact: true }).parentElement).toHaveTextContent(
-      "preflop"
-    );
+    expect(screen.queryByText("Street", { exact: true })).toBeNull();
   }, 10000);
 
   it("shows showdown winners, losers, and hand tooltips", () => {
@@ -723,7 +745,7 @@ describe("App", () => {
     const { container } = render(<App />);
 
     expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("3");
-    expect(screen.getByText("Street", { exact: true }).parentElement).toHaveTextContent("hand_complete");
+    expect(screen.queryByText("Street", { exact: true })).toBeNull();
     expect(within(container.querySelector(".poker-table-scene__pot") as HTMLElement).getByText("Pot awarded")).toBeInTheDocument();
     expect(container.querySelectorAll(".poker-table-scene__hand-tooltip")).toHaveLength(2);
   });
@@ -747,7 +769,7 @@ describe("App", () => {
     });
 
     expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("1");
-    expect(screen.getByText("Street", { exact: true }).parentElement).toHaveTextContent("preflop");
+    expect(screen.queryByText("Street", { exact: true })).toBeNull();
     expect(screen.getByText("$5")).toBeInTheDocument();
     expect(screen.getByText("$10")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "FOLD" })).toBeEnabled();
@@ -778,7 +800,7 @@ describe("App", () => {
     const { container } = render(<App />);
 
     expect(screen.getByText("Hand", { exact: true }).parentElement).toHaveTextContent("1");
-    expect(screen.getByText("Street", { exact: true }).parentElement).toHaveTextContent("preflop");
+    expect(screen.queryByText("Street", { exact: true })).toBeNull();
 
     const savedSnapshot = JSON.parse(window.localStorage.getItem(GAME_STATE_STORAGE_KEY) ?? "null");
     expect(savedSnapshot.version).toBe(1);

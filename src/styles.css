@@ -91,13 +91,13 @@ textarea {
 }
 
 .table-layout__stats {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
+    display: flex;
+    align-items: center;
     gap: 12px;
     width: fit-content;
 }
 
-.table-layout__stats div {
+.table-layout__stats-card {
     padding: 12px 14px;
     border-radius: 18px;
     background: rgba(15, 23, 42, 0.72);
@@ -115,6 +115,40 @@ textarea {
     margin-top: 4px;
     color: #f8fafc;
     font-size: 1rem;
+}
+
+.table-layout__icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.72);
+    color: #f8fafc;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.2);
+    transition:
+        transform 120ms ease,
+        border-color 120ms ease,
+        background 120ms ease,
+        box-shadow 120ms ease;
+}
+
+.table-layout__icon-button:hover,
+.table-layout__icon-button:focus-visible {
+    transform: translateY(-1px);
+    border-color: rgba(125, 211, 252, 0.42);
+    background: rgba(15, 23, 42, 0.86);
+    box-shadow: 0 14px 30px rgba(2, 6, 23, 0.28);
+}
+
+.table-layout__button-icon {
+    width: 20px;
+    height: 20px;
+    display: block;
 }
 
 .eyebrow {
@@ -1347,8 +1381,7 @@ textarea {
     line-height: 1.4;
 }
 
-.debug-panel__rebuy-button,
-.debug-panel__reset-button {
+.debug-panel__rebuy-button {
     border: 1px solid rgba(148, 163, 184, 0.16);
     border-radius: 999px;
     padding: 12px 16px;
@@ -1363,14 +1396,8 @@ textarea {
 }
 
 .debug-panel__rebuy-button:hover,
-.debug-panel__reset-button:hover {
+.debug-panel__rebuy-button:focus-visible {
     transform: translateY(-1px);
-}
-
-.debug-panel__reset-button {
-    background: linear-gradient(135deg, #f59e0b, #fb7185);
-    color: #04111f;
-    box-shadow: 0 16px 32px rgba(251, 113, 133, 0.16);
 }
 
 .action-row {
@@ -1673,11 +1700,12 @@ textarea {
     }
 
     .table-layout__stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex-wrap: wrap;
         gap: 8px;
+        width: auto;
     }
 
-    .table-layout__stats div {
+    .table-layout__stats-card {
         padding: 10px 12px;
         border-radius: 16px;
     }

@@ -26,6 +26,21 @@ function getCardKey(card: Card): string {
     return `${card.rank}:${card.suit}`;
 }
 
+function ResetIcon() {
+    return (
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="table-layout__button-icon">
+            <path
+                d="M5.2 7.1A6.5 6.5 0 1 1 4 10H2.4l2.7-3.1L7.8 10H6.2a4.8 4.8 0 1 0 1.4-3.4l-1.2-1.2A6.4 6.4 0 0 1 15 10"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
+}
+
 function createDefaultBotPlayer(seatIndex: SeatIndex, startingStack: number): PlayerState {
     return {
         id: `bot-${seatIndex}`,
@@ -1724,13 +1739,17 @@ export default function App() {
 
                     <div className="table-layout__corner table-layout__corner--stats">
                         <div className="table-layout__stats">
-                            <div>
+                            <button
+                                className="table-layout__icon-button"
+                                type="button"
+                                aria-label="Reset game"
+                                onClick={handleResetGame}
+                            >
+                                <ResetIcon />
+                            </button>
+                            <div className="table-layout__stats-card">
                                 <span>Hand</span>
                                 <strong>{gameState.handNumber}</strong>
-                            </div>
-                            <div>
-                                <span>Street</span>
-                                <strong>{gameState.street}</strong>
                             </div>
                         </div>
                     </div>
@@ -1829,8 +1848,8 @@ export default function App() {
                     </section>
                 </section>
 
-                <CoachPanel gameState={gameState} />
-            </section>
+                    <CoachPanel gameState={gameState} />
+                </section>
 
             <section className="dashboard">
                 <article className="panel">
@@ -1896,7 +1915,6 @@ export default function App() {
                         onToggleBotAutoplay={() => setBotAutoplayEnabled((previous) => !previous)}
                         onStepBot={handleStepBotOnce}
                         onRebuyPlayer={handleRebuyPlayer}
-                        onResetGame={handleResetGame}
                         onPlayerPersonaChange={handlePlayerPersonaChange}
                         onPlayerHoleCardsChange={handlePlayerHoleCardsChange}
                     />

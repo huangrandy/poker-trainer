@@ -26,7 +26,6 @@ describe("DebugPanel", () => {
     const onToggleBotAutoplay = vi.fn();
     const onStepBot = vi.fn();
     const onRebuyPlayer = vi.fn();
-    const onResetGame = vi.fn();
     const onPlayerPersonaChange = vi.fn();
     const onPlayerHoleCardsChange = vi.fn();
 
@@ -52,7 +51,6 @@ describe("DebugPanel", () => {
         onToggleBotAutoplay={onToggleBotAutoplay}
         onStepBot={onStepBot}
         onRebuyPlayer={onRebuyPlayer}
-        onResetGame={onResetGame}
         onPlayerPersonaChange={onPlayerPersonaChange}
         onPlayerHoleCardsChange={onPlayerHoleCardsChange}
       />
@@ -72,7 +70,6 @@ describe("DebugPanel", () => {
     expect(onToggleBotAutoplay).toHaveBeenCalledTimes(1);
     expect(onStepBot).toHaveBeenCalledTimes(1);
     expect(onRebuyPlayer).not.toHaveBeenCalled();
-    expect(onResetGame).not.toHaveBeenCalled();
     expect(onPlayerPersonaChange).toHaveBeenCalledWith("bot-1", "nit");
     expect(onPlayerHoleCardsChange).toHaveBeenCalledWith("bot-1", [
       { rank: "Q", suit: "spades" },
@@ -93,7 +90,6 @@ describe("DebugPanel", () => {
         onToggleBotAutoplay={() => {}}
         onStepBot={() => {}}
         onRebuyPlayer={() => {}}
-        onResetGame={() => {}}
         onPlayerPersonaChange={() => {}}
         onPlayerHoleCardsChange={() => {}}
       />
@@ -102,9 +98,8 @@ describe("DebugPanel", () => {
     expect(screen.getByRole("button", { name: "Step bot once" })).toBeDisabled();
   });
 
-  it("forwards bot rebuy and game reset actions", () => {
+  it("forwards bot rebuy actions", () => {
     const onRebuyPlayer = vi.fn();
-    const onResetGame = vi.fn();
 
     render(
       <DebugPanel
@@ -119,7 +114,6 @@ describe("DebugPanel", () => {
         onToggleBotAutoplay={() => {}}
         onStepBot={() => {}}
         onRebuyPlayer={onRebuyPlayer}
-        onResetGame={onResetGame}
         onPlayerPersonaChange={() => {}}
         onPlayerHoleCardsChange={() => {}}
       />
@@ -127,9 +121,7 @@ describe("DebugPanel", () => {
 
     expect(screen.queryAllByRole("button", { name: "Rebuy bot" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Rebuy bot" }));
-    fireEvent.click(screen.getByRole("button", { name: "Reset game" }));
 
     expect(onRebuyPlayer).toHaveBeenCalledWith("bot-2");
-    expect(onResetGame).toHaveBeenCalledTimes(1);
   });
 });
