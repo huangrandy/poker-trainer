@@ -458,13 +458,9 @@ function getNextSeatIndex(seatIndexes: SeatIndex[], currentSeatIndex: SeatIndex 
     return seatIndexes[0];
   }
 
-  const currentIndex = seatIndexes.indexOf(currentSeatIndex);
+  const nextSeatIndex = seatIndexes.find((seatIndex) => seatIndex > currentSeatIndex);
 
-  if (currentIndex === -1) {
-    return seatIndexes[0];
-  }
-
-  return seatIndexes[(currentIndex + 1) % seatIndexes.length];
+  return nextSeatIndex ?? seatIndexes[0];
 }
 
 function getPostBlindAmount(player: PlayerState, amount: number): number {

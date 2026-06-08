@@ -30,6 +30,55 @@ function createThreePlayerGameState(): GameState {
   };
 }
 
+function createFourPlayerUTGGameState(): GameState {
+  const state = createSampleGameState();
+
+  return {
+    ...state,
+    players: [
+      {
+        ...state.players[1],
+        id: "bot-1",
+        name: "Bot 1",
+        seatIndex: 0,
+        isHero: false,
+        isBot: true,
+        botPersonaId: "tag",
+        status: "waiting",
+      },
+      {
+        ...state.players[0],
+        id: "bot-2",
+        name: "Bot 2",
+        seatIndex: 1,
+        isHero: false,
+        isBot: true,
+        botPersonaId: "tag",
+        status: "waiting",
+      },
+      {
+        ...state.players[1],
+        id: "bot-3",
+        name: "Bot 3",
+        seatIndex: 2,
+        isHero: false,
+        isBot: true,
+        botPersonaId: "tag",
+        status: "waiting",
+      },
+      {
+        ...state.players[0],
+        id: "hero",
+        name: "Hero",
+        seatIndex: 3,
+        isHero: true,
+        isBot: false,
+        status: "waiting",
+      },
+    ],
+  };
+}
+
 describe("engine basics", () => {
   it("starts a hand by dealing cards, posting blinds, and setting the first actor", () => {
     const started = startHand(createSampleGameState(), { random: () => 0 });
@@ -89,6 +138,27 @@ describe("engine basics", () => {
     expect(afterCheck.players[1].currentStreetBet).toBe(0);
     expect(afterCheck.players[1].hasActedThisStreet).toBe(false);
     expect(afterCheck.betting.currentActorSeatIndex).toBe(1);
+  });
+
+  it("advances to the next clockwise player after a fold in a multiway hand", () => {
+    const started = startHand(createFourPlayerUTGGameState(), { random: () => 0 });
+
+    expect(started.betting.currentActorSeatIndex).toBe(3);
+
+    const afterHeroCall = applyAction(started, {
+      type: "call",
+      playerId: "hero",
+    });
+
+    expect(afterHeroCall.betting.currentActorSeatIndex).toBe(0);
+
+    const afterBot1Fold = applyAction(afterHeroCall, {
+      type: "fold",
+      playerId: "bot-1",
+    });
+
+    expect(afterBot1Fold.betting.currentActorSeatIndex).toBe(1);
+    expect(getLegalActions(afterBot1Fold, "bot-2").length).toBeGreaterThan(0);
   });
 
   it("uses the big blind as the first postflop actor heads-up", () => {
